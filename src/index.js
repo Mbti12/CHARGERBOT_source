@@ -295,14 +295,6 @@ export default {
       transition: transform 0.2s;
     }
 
-    .input-caption {
-      margin-top: 8px;
-      font-size: 12px; 
-      color: #666666; 
-      font-family: sans-serif; 
-      padding-left: 4px;
-    }
-
     button:hover { transform: scale(1.15); }
     input:hover { transform: scale(1.03); }
     
@@ -336,8 +328,6 @@ export default {
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
     </button>
   </div>
-  
-  <div class="input-caption>Chargerbot is AI, and can make mistakes.</div>
 
 <script>
     const chat = document.getElementById('chat');
