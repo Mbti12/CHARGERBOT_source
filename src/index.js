@@ -318,7 +318,7 @@ export default {
   <div id="chat">
     <div class="msg-row bot-row">
       <div class="avatar"><img src="https://yt3.googleusercontent.com/ytc/AIdro_nUD6JXvA95v_ybt6b3VarSQ_8-IPwwbQr_BinFgCHJtQ=s900-c-k-c0x00ffffff-no-rj" alt="Bot"></div>
-      <div class="msg-content bot-content">Ready to help! Ask me anything about AHS.</div>
+      <div class="msg-content bot-content">Hi, I'm Chargerbot! I'm here to help you find your way around the Agoura High website. How can I help you today?</div>
     </div>
   </div>
 
