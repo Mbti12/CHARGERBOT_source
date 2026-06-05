@@ -53,8 +53,9 @@ const AHS_ROUTES = [
   }
 ];
 
-const INPUT_CHAR_LIMIT  = 300;   
-const OUTPUT_TOKEN_LIMIT = 300;  
+// ── SOFT LIMITS ──────────────────────────────────────────────────────────────
+const INPUT_CHAR_LIMIT  = 300;   // chars before warning the user
+const OUTPUT_TOKEN_LIMIT = 300;  // max_tokens sent to Groq
 
 class TextExtractor {
   constructor() { this.content = ""; this.ignoreDepth = 0; }
@@ -752,7 +753,8 @@ export default {
     const savedTheme = localStorage.getItem('chargerbot-theme');
     if (savedTheme === 'dark') {
       document.documentElement.setAttribute('data-theme', 'dark');
-      document.getElementById('darkToggle').checked = true;
+      const dt = document.getElementById('darkToggle');
+      if (dt) dt.checked = true;
     }
 
     // ── CHAR COUNT ────────────────────────────────────────────────────────────
@@ -798,7 +800,7 @@ export default {
       text = text.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
       text = text.replace(/^### (.+)$/gm, "<h3>$1</h3>");
       text = text.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
-      text = text.replace(/\`([^\`]+)\`/g, "<code>$1</code>");
+      text = text.replace(/[\u0060]([^\u0060]+)[\u0060]/g, "<code>$1</code>");
       text = text.replace(/^(?:[-*]) (.+)$/gm, "<li>$1</li>");
       // Wrap adjacent <li> in <ul>
       text = text.replace(/(<li>[\s\S]*?<\/li>)(\n(?!<li>)|$)/g, (m, inner) => {
