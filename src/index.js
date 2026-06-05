@@ -796,27 +796,61 @@ export default {
     });
 
     // ── MARKDOWN FORMATTER ────────────────────────────────────────────────────
+    // Line-based formatter — NO backslash-heavy regex literals, so nothing
+    // can be mangled by the worker's surrounding template literal.
     function formatResponse(text) {
-      text = text.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
-      text = text.replace(/^### (.+)$/gm, "<h3>$1</h3>");
-      text = text.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
-      text = text.replace(/[\u0060]([^\u0060]+)[\u0060]/g, "<code>$1</code>");
-      text = text.replace(/^(?:[-*]) (.+)$/gm, "<li>$1</li>");
-      // Wrap adjacent <li> in <ul>
-      text = text.replace(/(<li>[\s\S]*?<\/li>)(\n(?!<li>)|$)/g, (m, inner) => {
-        if (!m.startsWith("<ul>")) return "<ul>" + inner + "</ul>";
-        return m;
-      });
-      text = text.replace(/(<li>.*?<\/li>\s*)+/g, m => "<ul>" + m + "</ul>");
-      text = text.replace(/<\/ul>\s*<ul>/g, "");
-      text = text.replace(/^\d+\. (.+)$/gm, "<li>$1</li>");
-      const blocks = text.split(/\n{2,}/);
-      return blocks.map(block => {
-        block = block.trim();
-        if (!block) return "";
-        if (/^<(ul|ol|li|h3)/.test(block)) return block;
-        return "<p>" + block.replace(/\n/g, "<br>") + "</p>";
-      }).join("");
+      // Escape HTML
+      text = text.split("&").join("&amp;").split("<").join("&lt;").split(">").join("&gt;");
+
+      // Inline formatting via RegExp constructors (built from plain strings)
+      const reBold = new RegExp("[*][*](.+?)[*][*]", "g");
+      const reCode = new RegExp("[\u0060]([^\u0060]+)[\u0060]", "g");
+      text = text.replace(reBold, "<strong>$1</strong>");
+      text = text.replace(reCode, "<code>$1</code>");
+
+      // Process line-by-line: headings, list items, paragraphs
+      const NL = String.fromCharCode(10);
+      const lines = text.split(NL);
+      const out = [];
+      let listBuffer = [];
+
+      const flushList = () => {
+        if (listBuffer.length) {
+          out.push("<ul>" + listBuffer.join("") + "</ul>");
+          listBuffer = [];
+        }
+      };
+
+      for (let raw of lines) {
+        const line = raw.trim();
+        if (!line) { flushList(); continue; }
+
+        // Heading: "### text"
+        if (line.indexOf("### ") === 0) {
+          flushList();
+          out.push("<h3>" + line.slice(4) + "</h3>");
+          continue;
+        }
+
+        // Bullet: "- text" or "* text"
+        if (line.indexOf("- ") === 0 || line.indexOf("* ") === 0) {
+          listBuffer.push("<li>" + line.slice(2) + "</li>");
+          continue;
+        }
+
+        // Numbered: "1. text"
+        const dot = line.indexOf(". ");
+        if (dot > 0 && /^[0-9]+$/.test(line.slice(0, dot))) {
+          listBuffer.push("<li>" + line.slice(dot + 2) + "</li>");
+          continue;
+        }
+
+        // Regular paragraph
+        flushList();
+        out.push("<p>" + line + "</p>");
+      }
+      flushList();
+      return out.join("");
     }
 
     // ── SEND MESSAGE ──────────────────────────────────────────────────────────
