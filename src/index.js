@@ -601,10 +601,6 @@ export default {
       <button class="icon-btn" data-tip="Update Log" onclick="openModal('updateModal')">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
       </button>
-      <!-- Bug Report -->
-      <button class="icon-btn" data-tip="Report a Bug" onclick="window.open('YOUR_GOOGLE_FORM_URL_HERE','_blank')">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10z"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-      </button>
       <!-- Settings -->
       <button class="icon-btn" data-tip="Settings" onclick="openModal('settingsModal')">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
@@ -615,7 +611,7 @@ export default {
   <!-- ── DISCLAIMER ────────────────────────────────────────────────────────── -->
   <div class="disclaimer">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
-    ChargerBot uses AI and may make mistakes. Always verify important info at
+    ChargerBot is AI and can make mistakes. Always verify important info at
     <a href="https://agourahighschool.net" target="_blank" style="color:inherit;font-weight:600;margin-left:3px">agourahighschool.net</a>.
   </div>
 
@@ -649,7 +645,7 @@ export default {
   <div class="modal-overlay" id="settingsModal" onclick="closeModalOutside(event,'settingsModal')">
     <div class="modal">
       <div class="modal-header">
-        <h2>⚙️ Settings</h2>
+        <h2>Settings</h2>
         <button class="modal-close" onclick="closeModal('settingsModal')">×</button>
       </div>
 
@@ -693,38 +689,20 @@ export default {
   <div class="modal-overlay" id="updateModal" onclick="closeModalOutside(event,'updateModal')">
     <div class="modal">
       <div class="modal-header">
-        <h2>📋 Update Log</h2>
+        <h2>Update Log</h2>
         <button class="modal-close" onclick="closeModal('updateModal')">×</button>
       </div>
 
-      <!-- ✏️ ADD YOUR UPDATES HERE -->
       <ul class="update-list">
         <li class="update-item">
           <div class="update-version">V3.1 — Current</div>
           <div class="update-date">2025</div>
           <ul class="update-notes">
-            <li>Added dark mode & settings panel</li>
-            <li>Added update log & AI disclaimer</li>
+            <li>Added dark mode and settings panel</li>
+            <li>Added update log and AI disclaimer</li>
             <li>Soft input/output character limits</li>
             <li>Bug report button (Google Form)</li>
             <li>Features doc & known bugs links</li>
-          </ul>
-        </li>
-        <li class="update-item">
-          <div class="update-version">V3.0</div>
-          <div class="update-date">2025</div>
-          <ul class="update-notes">
-            <li>Switched to Llama 3.3 70B via Groq</li>
-            <li>Live scraping from AHS website</li>
-            <li>Keyword-based route matching</li>
-          </ul>
-        </li>
-        <li class="update-item">
-          <div class="update-version">V2.0</div>
-          <div class="update-date">2025</div>
-          <ul class="update-notes">
-            <li>Initial Cloudflare Worker deployment</li>
-            <li>Basic AHS Q&A functionality</li>
           </ul>
         </li>
       </ul>
@@ -903,7 +881,7 @@ export default {
         chat.insertAdjacentHTML('beforeend', \`
           <div class="msg-row bot-row">
             <div class="avatar"><img src="\${BOT_IMAGE}" alt="Bot"></div>
-            <div class="msg-content bot-content" id="\${botId}">I'm having trouble thinking right now. Go Chargers! 🔵</div>
+            <div class="msg-content bot-content" id="\${botId}">I'm having trouble thinking right now. Go Chargers!</div>
           </div>\`);
         chat.scrollTop = chat.scrollHeight;
       }
