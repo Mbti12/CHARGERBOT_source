@@ -594,7 +594,7 @@ export default {
     </div>
     <div class="header-actions">
       <!-- Features/Doc -->
-      <button class="icon-btn" data-tip="Features Doc" onclick="window.open('YOUR_FEATURES_DOC_URL_HERE','_blank')">
+      <button class="icon-btn" data-tip="Features Doc" onclick="window.open('https://docs.google.com/document/d/1EKWfsoJeDszpoWujP_5RJjznfBr1YgqTluZVgvBNO4c/edit?usp=sharing','_blank')">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
       </button>
       <!-- Update Log -->
@@ -666,7 +666,7 @@ export default {
           <div class="settings-label">Known Bugs & Feedback</div>
           <div class="settings-sublabel">View the current known issues list</div>
         </div>
-        <a class="modal-link-btn" href="YOUR_KNOWN_BUGS_DOC_URL_HERE" target="_blank">
+        <a class="modal-link-btn" href="https://docs.google.com/document/d/1fbm-tjOt5KHDwq-U7Ty5FqRFxfj04F-BoQxNnWAIBCE/edit?usp=sharing" target="_blank">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
           Open
         </a>
@@ -677,7 +677,7 @@ export default {
           <div class="settings-label">Report a Bug</div>
           <div class="settings-sublabel">Submit via Google Form</div>
         </div>
-        <a class="modal-link-btn" href="YOUR_GOOGLE_FORM_URL_HERE" target="_blank">
+        <a class="modal-link-btn" href="https://docs.google.com/forms/d/e/1FAIpQLSfBSKiJYXu2i2Un3AlPwdEB-8jVobyFyCB2sn_4MxRTyBcO2g/viewform?usp=publish-editor" target="_blank">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
           Report
         </a>
@@ -696,18 +696,18 @@ export default {
       <ul class="update-list">
         <li class="update-item">
           <div class="update-version">V3.1 — Current</div>
-          <div class="update-date">2025</div>
+          <div class="update-date">6/4/26</div>
           <ul class="update-notes">
             <li>Added dark mode and settings panel</li>
             <li>Added update log and AI disclaimer</li>
-            <li>Soft input/output character limits</li>
+            <li>Soft input/output character/token limits</li>
             <li>Bug report button (Google Form)</li>
             <li>Features doc & known bugs links</li>
           </ul>
         </li>
       </ul>
 
-      <a class="modal-link-btn" href="YOUR_UPDATE_LOG_DOC_URL_HERE" target="_blank">
+      <a class="modal-link-btn" href="https://docs.google.com/document/d/1a_MlXoMnq26FgYmcembmMXeOmYAnHgHsC3mfP6nga5A/edit?usp=sharing" target="_blank">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
         Full changelog (Google Doc)
       </a>
