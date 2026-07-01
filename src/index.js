@@ -142,7 +142,9 @@ function chunkId(url, i) {
 // Called by the cron trigger. Also exposed at /reindex for manual runs.
 // ══════════════════════════════════════════════════════════════════════════════
 async function reindex(env) {
+  console.log("[reindex] starting crawl...");
   const pages = await crawlSite();
+  console.log(`[reindex] crawled ${pages.length} pages, now embedding...`);
   let count = 0;
 
   for (const page of pages) {
@@ -160,7 +162,9 @@ async function reindex(env) {
       await env.VECTORIZE.upsert(vectors);
       count += vectors.length;
     }
+    console.log(`[reindex] ${count} chunks stored so far`);
   }
+  console.log(`[reindex] DONE — ${pages.length} pages, ${count} chunks`);
   return { pages: pages.length, chunks: count };
 }
 
@@ -201,21 +205,23 @@ export default {
     ctx.waitUntil(reindex(env));
   },
 
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     if (request.method === "OPTIONS") return new Response("OK", {
       headers: { "Access-Control-Allow-Origin": "*" }
     });
 
     const url = new URL(request.url);
 
-    // Manual reindex trigger (visit once after first deploy to populate the index).
+    // Manual reindex trigger. Runs in the BACKGROUND (waitUntil) so the request
+    // returns instantly instead of blocking until the CPU limit kills it.
     if (url.pathname === "/reindex") {
-      const stats = await reindex(env);
-      return new Response(JSON.stringify(stats), {
-        headers: { "Content-Type": "application/json" }
-      });
+      ctx.waitUntil(reindex(env));
+      return new Response(
+        JSON.stringify({ status: "reindex started — check Workers logs for progress" }),
+        { headers: { "Content-Type": "application/json" } }
+      );
     }
- 
+
     if (url.pathname === "/api") {
       const { prompt } = await request.json();
       const safePrompt = prompt.substring(0, INPUT_CHAR_LIMIT * 2);
