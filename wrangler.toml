@@ -6,3 +6,13 @@ compatibility_date = "2024-04-01"
 type = "Text"
 globs = ["**/*.html"]
 fallthrough = true
+
+[[vectorize]]
+binding = "VECTORIZE"
+index_name = "chargerbot-index"
+
+[ai]
+binding = "AI"
+
+[triggers]
+crons = ["0 3 * * *"]
