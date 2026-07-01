@@ -5,7 +5,7 @@ import HTML_PAGE from "./index.html";
 // ══════════════════════════════════════════════════════════════════════════════
 const CRAWL_START     = "https://www.agourahighschool.net/";
 const CRAWL_DOMAIN    = "agourahighschool.net";  // only follow links on this domain
-const MAX_PAGES       = 120;                      // safety cap per crawl
+const MAX_PAGES       = 15;                      // safety cap per crawl
 const CHUNK_SIZE      = 1200;                     // ~chars per chunk
 const CHUNK_OVERLAP   = 200;                      // chars shared between chunks
 const EMBED_MODEL     = "@cf/baai/bge-base-en-v1.5"; // 768-dim, matches the index
