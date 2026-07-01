@@ -1,3 +1,8 @@
 name = "chargerbotv2"
 main = "src/index.js"
 compatibility_date = "2024-04-01"
+
+[[rules]]
+type = "Text"
+globs = ["**/*.html"]
+fallthrough = true
