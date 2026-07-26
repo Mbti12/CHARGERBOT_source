@@ -108,10 +108,11 @@ async function crawlSite() {
       }
     } catch (err) {
       console.error("Crawl error on", url, err);
-    }
+    }   
   }
   return pages;
 }
+
 
 // ══════════════════════════════════════════════════════════════════════════════
 // PIECE 2 — CHUNKER
