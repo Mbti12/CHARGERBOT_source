@@ -1,0 +1,19 @@
+[
+  { "url": "https://www.agourahighschool.net/", "label": "Home" },
+  { "url": "https://www.agourahighschool.net/about", "label": "About Us" },
+  { "url": "https://www.agourahighschool.net/about/principals-message", "label": "Principal's Message" },
+  { "url": "https://www.agourahighschool.net/quick-links/bellblock-schedule", "label": "Bell/Block Schedule Page" },
+  { "url": "https://www.lvusd.org/parents/high-school-bell-schedule", "label": "Bell Schedule (LVUSD)" },
+  { "url": "https://www.agourahighschool.net/directory", "label": "Directory / Contacts" },
+  { "url": "https://www.agourahighschool.net/quick-links/counseling-appointments", "label": "Counseling Appointments" },
+  { "url": "https://www.agourahighschool.net/quick-links/meal-information", "label": "Meal Information" },
+  { "url": "https://www.agourahighschool.net/athletics", "label": "Athletics and Activities" },
+  { "url": "https://www.agourahighschool.net/activities-calendar", "label": "Calendar" },
+  { "url": "https://www.agourahighschool.net/offices/attendance", "label": "Attendance" },
+  { "url": "https://www.agourahighschool.net/offices/attendance/attendance-guidelines", "label": "Attendance Guidelines" },
+  { "url": "https://www.agourahighschool.net/offices/registrar/transcript-request", "label": "Transcript Request" },
+  { "url": "https://www.agourahighschool.net/offices/work-permits", "label": "Work Permits" },
+  { "url": "https://www.agourahighschool.net/academics", "label": "Academics" },
+  { "url": "https://www.agourahighschool.net/academics/tutoring-resources", "label": "Tutoring Resources" },
+  { "url": "https://www.agourahighschool.net/students-parents", "label": "For Students & Parents" }
+]

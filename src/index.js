@@ -1,15 +1,11 @@
 import HTML_PAGE from "./index.html";
+import URL_LIST from "./urls.json";
 
-// ══════════════════════════════════════════════════════════════════════════════
-// CONFIG
-// ══════════════════════════════════════════════════════════════════════════════
-const CRAWL_START     = "https://www.agourahighschool.net/";
-const CRAWL_DOMAIN    = "agourahighschool.net";  // only follow links on this domain
-const MAX_PAGES       = 15;                      // safety cap per crawl
-const CHUNK_SIZE      = 1200;                     // ~chars per chunk
-const CHUNK_OVERLAP   = 200;                      // chars shared between chunks
-const EMBED_MODEL     = "@cf/baai/bge-base-en-v1.5"; // 768-dim, matches the index
-const TOP_K           = 6;                        // chunks retrieved per question
+// ── CONFIG ────────────────────────────────────────────────────────────────────
+const EMBED_MODEL   = "@cf/baai/bge-base-en-v1.5"; // 768-dim, matches the index
+const TOP_K          = 6;
+const CHUNK_SIZE     = 1200;
+const CHUNK_OVERLAP  = 200;
 
 const INPUT_CHAR_LIMIT   = 300;
 const OUTPUT_TOKEN_LIMIT = 300;
@@ -27,8 +23,10 @@ You are ChargerBot, the helpful assistant for Agoura High School.
 - Keep responses under 200 words unless a longer answer is truly necessary.
 
 ## Data Handling
-- You will receive CONTEXT pulled from the official Agoura High website. Base your answer on it.
-- If the context doesn't contain the answer, say so in one sentence and suggest the user check agourahighschool.net.
+- You will receive CONTEXT pulled from a curated list of official AHS pages/documents.
+  Base your answer on it.
+- If the context doesn't contain the answer, say so in one sentence and suggest
+  the user check agourahighschool.net.
 - Never make up facts that aren't in the context or base knowledge.
 
 ## Tone
@@ -44,31 +42,16 @@ Programs: IB Program, Music, Theater, and Athletics.
 `;
 
 // ══════════════════════════════════════════════════════════════════════════════
-// PIECE 1 — CRAWLER
-// Breadth-first walk of the AHS site. Extracts visible text and same-domain links.
+// FETCH + EXTRACT — reads exactly the URLs in urls.json, nothing else.
+// Handles both normal HTML pages and CSV exports (like the bell schedule sheet).
 // ══════════════════════════════════════════════════════════════════════════════
-class PageParser {
-  constructor(baseUrl) {
-    this.buf = "";
-    this.links = new Set();
-    this.baseUrl = baseUrl;
-    this.ignore = 0;
-  }
+class TextExtractor {
+  constructor() { this.buf = ""; this.ignore = 0; }
   element(el) {
     const junk = ["script", "style", "noscript", "svg", "nav", "footer", "header"];
     if (junk.includes(el.tagName)) {
       this.ignore++;
       el.onEndTag(() => this.ignore--);
-    }
-    if (el.tagName === "a") {
-      const href = el.getAttribute("href");
-      if (href) {
-        try {
-          const abs = new URL(href, this.baseUrl);
-          abs.hash = "";
-          if (abs.hostname.includes(CRAWL_DOMAIN)) this.links.add(abs.toString());
-        } catch (_) { /* ignore bad URLs */ }
-      }
     }
   }
   text(t) {
@@ -78,45 +61,39 @@ class PageParser {
   }
 }
 
-async function crawlSite() {
-  const queue = [CRAWL_START];
-  const seen = new Set([CRAWL_START]);
-  const pages = [];
+async function fetchOne(entry) {
+  try {
+    const res = await fetch(entry.url, {
+      headers: {
+        "User-Agent": "ChargerBot/1.0 (school info fetcher)",
+        "Accept": "text/html,text/csv,text/plain"
+      },
+      cf: { cacheTtl: 1800 }
+    });
+    if (!res.ok) { console.log(`  skip (${res.status}): ${entry.label}`); return null; }
 
-  while (queue.length && pages.length < MAX_PAGES) {
-    const url = queue.shift();
-    try {
-      const res = await fetch(url, {
-        headers: { "User-Agent": "ChargerBot/1.0 (school info crawler)" },
-        cf: { cacheTtl: 3600 }
-      });
-      if (!res.ok) continue;
-      const ct = res.headers.get("Content-Type") || "";
-      if (!ct.includes("text/html")) continue;
+    const ct = res.headers.get("Content-Type") || "";
+    let text;
 
-      const parser = new PageParser(url);
-      await new HTMLRewriter().on("*", parser).transform(res).text();
+    if (entry.url.includes("format=csv") || ct.includes("text/csv")) {
+      text = (await res.text()).substring(0, 8000);
+    } else {
+      const ex = new TextExtractor();
+      await new HTMLRewriter().on("*", ex).transform(res).text();
+      text = ex.buf.replace(/\s+/g, " ").trim();
+    }
 
-      const clean = parser.buf.replace(/\s+/g, " ").trim();
-      if (clean.length > 100) pages.push({ url, text: clean });
-
-      for (const link of parser.links) {
-        if (!seen.has(link) && seen.size < MAX_PAGES * 3) {
-          seen.add(link);
-          queue.push(link);
-        }
-      }
-    } catch (err) {
-      console.error("Crawl error on", url, err);
-    }   
+    if (text.length < 20) { console.log(`  empty: ${entry.label}`); return null; }
+    console.log(`  fetched: ${entry.label} (${text.length} chars)`);
+    return { url: entry.url, label: entry.label, text };
+  } catch (err) {
+    console.log(`  error (${entry.label}): ${err.message}`);
+    return null;
   }
-  return pages;
 }
 
-
 // ══════════════════════════════════════════════════════════════════════════════
-// PIECE 2 — CHUNKER
-// Splits a page into overlapping character windows so retrieval is granular.
+// CHUNKER
 // ══════════════════════════════════════════════════════════════════════════════
 function chunkText(text) {
   const chunks = [];
@@ -130,7 +107,6 @@ function chunkText(text) {
   return chunks;
 }
 
-// Simple deterministic id so re-crawling overwrites the same chunk instead of duplicating.
 function chunkId(url, i) {
   let h = 0;
   const s = url + "#" + i;
@@ -139,38 +115,36 @@ function chunkId(url, i) {
 }
 
 // ══════════════════════════════════════════════════════════════════════════════
-// PIECE 3 — INDEXER (crawl -> chunk -> embed -> upsert into Vectorize)
-// Called by the cron trigger. Also exposed at /reindex for manual runs.
+// INDEXER — fetch every URL in urls.json, chunk, embed, upsert into Vectorize.
+// Triggered manually at /reindex.
 // ══════════════════════════════════════════════════════════════════════════════
 async function reindex(env) {
-  console.log("[reindex] starting crawl...");
-  const pages = await crawlSite();
-  console.log(`[reindex] crawled ${pages.length} pages, now embedding...`);
+  console.log(`[reindex] starting — ${URL_LIST.length} URLs configured`);
   let count = 0;
 
-  for (const page of pages) {
-    const chunks = chunkText(page.text);
+  for (const entry of URL_LIST) {
+    const page = await fetchOne(entry);
+    if (!page) continue;
 
-    // Embed chunks in small batches to stay within limits.
+    const chunks = chunkText(page.text);
     for (let i = 0; i < chunks.length; i += 10) {
       const batch = chunks.slice(i, i + 10);
       const embedRes = await env.AI.run(EMBED_MODEL, { text: batch });
       const vectors = embedRes.data.map((values, j) => ({
         id: chunkId(page.url, i + j),
         values,
-        metadata: { url: page.url, text: batch[j] }
+        metadata: { url: page.url, label: page.label, text: batch[j] }
       }));
       await env.VECTORIZE.upsert(vectors);
       count += vectors.length;
     }
-    console.log(`[reindex] ${count} chunks stored so far`);
   }
-  console.log(`[reindex] DONE — ${pages.length} pages, ${count} chunks`);
-  return { pages: pages.length, chunks: count };
+  console.log(`[reindex] DONE — ${URL_LIST.length} urls processed, ${count} chunks stored`);
+  return { urls: URL_LIST.length, chunks: count };
 }
 
 // ══════════════════════════════════════════════════════════════════════════════
-// PIECE 4 — RETRIEVAL (embed question -> query Vectorize -> return chunks)
+// RETRIEVAL (embed question -> query Vectorize -> return chunks)
 // ══════════════════════════════════════════════════════════════════════════════
 async function retrieveContext(env, question) {
   try {
@@ -188,7 +162,7 @@ async function retrieveContext(env, question) {
     const sources = new Set();
     for (const m of results.matches) {
       if (m.metadata?.text) pieces.push(m.metadata.text);
-      if (m.metadata?.url)  sources.add(m.metadata.url);
+      if (m.metadata?.label) sources.add(m.metadata.label);
     }
     return { context: pieces.join("\n\n").substring(0, 8000), sources: [...sources] };
   } catch (err) {
@@ -201,11 +175,6 @@ async function retrieveContext(env, question) {
 // WORKER ENTRYPOINTS
 // ══════════════════════════════════════════════════════════════════════════════
 export default {
-  // Cron trigger -> automatic daily re-index
-  async scheduled(event, env, ctx) {
-    ctx.waitUntil(reindex(env));
-  },
-
   async fetch(request, env, ctx) {
     if (request.method === "OPTIONS") return new Response("OK", {
       headers: { "Access-Control-Allow-Origin": "*" }
@@ -213,12 +182,14 @@ export default {
 
     const url = new URL(request.url);
 
-    // Manual reindex trigger. Runs in the BACKGROUND (waitUntil) so the request
-    // returns instantly instead of blocking until the CPU limit kills it.
+    // Manual reindex trigger. Runs in the background so the request returns
+    // instantly. Because URL_LIST is small and fixed by you, this should
+    // comfortably finish — but if you add many more URLs and it starts hitting
+    // the CPU limit again, that's your signal to trim the list.
     if (url.pathname === "/reindex") {
       ctx.waitUntil(reindex(env));
       return new Response(
-        JSON.stringify({ status: "reindex started — check Workers logs for progress" }),
+        JSON.stringify({ status: "reindex started — check Workers logs for progress", urlCount: URL_LIST.length }),
         { headers: { "Content-Type": "application/json" } }
       );
     }
@@ -241,7 +212,7 @@ export default {
             max_tokens: OUTPUT_TOKEN_LIMIT,
             messages: [
               { role: "system", content: SYSTEM_PROMPT },
-              { role: "user", content: `BASE:\n${BASE_KNOWLEDGE}\n\nCONTEXT (from the AHS website):\n${context || "No relevant pages found."}\n\nQUESTION: ${safePrompt}` }
+              { role: "user", content: `BASE:\n${BASE_KNOWLEDGE}\n\nCONTEXT (from curated AHS sources):\n${context || "No relevant content found."}\n\nQUESTION: ${safePrompt}` }
             ]
           })
         });
