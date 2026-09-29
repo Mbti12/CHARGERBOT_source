@@ -115,32 +115,44 @@ function chunkId(url, i) {
 }
 
 // ══════════════════════════════════════════════════════════════════════════════
-// INDEXER — fetch every URL in urls.json, chunk, embed, upsert into Vectorize.
+// INDEXER — fetch every URL in urls.json (in parallel), chunk everything into
+// one pile, then embed + upsert in bigger batches. Fewer round trips = faster,
+// which keeps the whole run comfortably under the time limit.
 // Triggered manually at /reindex.
 // ══════════════════════════════════════════════════════════════════════════════
 async function reindex(env) {
   console.log(`[reindex] starting — ${URL_LIST.length} URLs configured`);
-  let count = 0;
 
-  for (const entry of URL_LIST) {
-    const page = await fetchOne(entry);
-    if (!page) continue;
+  // Fetch all pages at once instead of one-by-one — this is the biggest time saver.
+  const results = await Promise.all(URL_LIST.map(fetchOne));
+  const pages = results.filter(Boolean);
+  console.log(`[reindex] fetched ${pages.length}/${URL_LIST.length} pages, now chunking + embedding...`);
 
+  // Flatten every page's chunks into one list, tagged with their source.
+  const allChunks = [];
+  for (const page of pages) {
     const chunks = chunkText(page.text);
-    for (let i = 0; i < chunks.length; i += 10) {
-      const batch = chunks.slice(i, i + 10);
-      const embedRes = await env.AI.run(EMBED_MODEL, { text: batch });
-      const vectors = embedRes.data.map((values, j) => ({
-        id: chunkId(page.url, i + j),
-        values,
-        metadata: { url: page.url, label: page.label, text: batch[j] }
-      }));
-      await env.VECTORIZE.upsert(vectors);
-      count += vectors.length;
-    }
+    chunks.forEach((text, i) => {
+      allChunks.push({ id: chunkId(page.url, i), url: page.url, label: page.label, text });
+    });
   }
-  console.log(`[reindex] DONE — ${URL_LIST.length} urls processed, ${count} chunks stored`);
-  return { urls: URL_LIST.length, chunks: count };
+
+  let count = 0;
+  const EMBED_BATCH = 20; // bigger batches = fewer round trips to Workers AI
+  for (let i = 0; i < allChunks.length; i += EMBED_BATCH) {
+    const batch = allChunks.slice(i, i + EMBED_BATCH);
+    const embedRes = await env.AI.run(EMBED_MODEL, { text: batch.map(c => c.text) });
+    const vectors = embedRes.data.map((values, j) => ({
+      id: batch[j].id,
+      values,
+      metadata: { url: batch[j].url, label: batch[j].label, text: batch[j].text }
+    }));
+    await env.VECTORIZE.upsert(vectors);
+    count += vectors.length;
+  }
+
+  console.log(`[reindex] DONE — ${pages.length} pages, ${count} chunks stored`);
+  return { urls: pages.length, chunks: count };
 }
 
 // ══════════════════════════════════════════════════════════════════════════════
@@ -183,9 +195,8 @@ export default {
     const url = new URL(request.url);
 
     // Manual reindex trigger. Runs in the background so the request returns
-    // instantly. Because URL_LIST is small and fixed by you, this should
-    // comfortably finish — but if you add many more URLs and it starts hitting
-    // the CPU limit again, that's your signal to trim the list.
+    // instantly. Fetching is parallelized and embedding is batched to keep
+    // the whole run well under the time limit.
     if (url.pathname === "/reindex") {
       ctx.waitUntil(reindex(env));
       return new Response(
