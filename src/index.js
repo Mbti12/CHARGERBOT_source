@@ -219,7 +219,7 @@ export default {
             "Authorization": `Bearer ${env.GROQ_API_KEY}`
           },
           body: JSON.stringify({
-            model: "openai/gpt-oss-20b",
+            model: "openai/gpt-oss-120b",
             max_tokens: OUTPUT_TOKEN_LIMIT,
             messages: [
               { role: "system", content: SYSTEM_PROMPT },
