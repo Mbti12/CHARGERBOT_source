@@ -8,7 +8,9 @@ const CHUNK_SIZE     = 1200;
 const CHUNK_OVERLAP  = 200;
 
 const INPUT_CHAR_LIMIT   = 300;
-const OUTPUT_TOKEN_LIMIT = 300;
+const OUTPUT_TOKEN_LIMIT = 800; // gpt-oss-120b is a reasoning model — it "thinks"
+                                  // before answering, so 300 wasn't enough room for
+                                  // both the thinking and the actual visible reply.
 
 const SYSTEM_PROMPT = `
 You are ChargerBot, the helpful assistant for Agoura High School.
@@ -219,7 +221,7 @@ export default {
             "Authorization": `Bearer ${env.GROQ_API_KEY}`
           },
           body: JSON.stringify({
-            model: "openai/gpt-oss-120b",
+            model: "llama-3.3-70b-versatile",
             max_tokens: OUTPUT_TOKEN_LIMIT,
             messages: [
               { role: "system", content: SYSTEM_PROMPT },
@@ -229,11 +231,22 @@ export default {
         });
 
         const json = await groqRes.json();
+        let answer = json.choices?.[0]?.message?.content;
+
+        if (!answer || !answer.trim()) {
+          // Empty content usually means the reasoning model ran out of
+          // tokens before writing a visible answer, or finish_reason will
+          // say "length". Log the whole thing so we can see exactly why.
+          console.error("Empty Groq content. finish_reason:", json.choices?.[0]?.finish_reason, "full response:", JSON.stringify(json));
+          answer = "I couldn't quite finish that thought — try asking again, maybe a bit more specifically!";
+        }
+
         return new Response(
-          JSON.stringify({ content: json.choices[0].message.content, sources }),
+          JSON.stringify({ content: answer, sources }),
           { headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" } }
         );
-      } catch {
+      } catch (err) {
+        console.error("Groq call failed:", err.message, err.stack);
         return new Response(JSON.stringify({ content: "I'm having trouble thinking. Go Chargers!" }), {
           headers: { "Access-Control-Allow-Origin": "*" }
         });
