@@ -221,7 +221,7 @@ export default {
             "Authorization": `Bearer ${env.GROQ_API_KEY}`
           },
           body: JSON.stringify({
-            model: "llama-3.3-70b-versatile",
+            model: "qwen/qwen3.8-27b",
             max_tokens: OUTPUT_TOKEN_LIMIT,
             messages: [
               { role: "system", content: SYSTEM_PROMPT },
