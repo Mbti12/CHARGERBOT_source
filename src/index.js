@@ -1,16 +1,15 @@
 import HTML_PAGE from "./index.html";
 import URL_LIST from "./urls.json";
 
-// ── CONFIG ────────────────────────────────────────────────────────────────────
-const EMBED_MODEL   = "@cf/baai/bge-base-en-v1.5"; // 768-dim, matches the index
+// CONFIG 
+const EMBED_MODEL   = "@cf/baai/bge-base-en-v1.5"; 
 const TOP_K          = 6;
 const CHUNK_SIZE     = 1200;
 const CHUNK_OVERLAP  = 200;
 
 const INPUT_CHAR_LIMIT   = 300;
-const OUTPUT_TOKEN_LIMIT = 800; // gpt-oss-120b is a reasoning model — it "thinks"
-                                  // before answering, so 300 wasn't enough room for
-                                  // both the thinking and the actual visible reply.
+const OUTPUT_TOKEN_LIMIT = 800; 
+
 
 const SYSTEM_PROMPT = `
 You are ChargerBot, the helpful assistant for Agoura High School.
@@ -43,10 +42,8 @@ Location: 28545 W Driver Ave, Agoura Hills, CA 91301
 Programs: IB Program, Music, Theater, and Athletics.
 `;
 
-// ══════════════════════════════════════════════════════════════════════════════
-// FETCH + EXTRACT — reads exactly the URLs in urls.json, nothing else.
-// Handles both normal HTML pages and CSV exports (like the bell schedule sheet).
-// ══════════════════════════════════════════════════════════════════════════════
+// FETCHING/Extracting
+
 class TextExtractor {
   constructor() { this.buf = ""; this.ignore = 0; }
   element(el) {
@@ -94,9 +91,8 @@ async function fetchOne(entry) {
   }
 }
 
-// ══════════════════════════════════════════════════════════════════════════════
+
 // CHUNKER
-// ══════════════════════════════════════════════════════════════════════════════
 function chunkText(text) {
   const chunks = [];
   let start = 0;
@@ -116,21 +112,16 @@ function chunkId(url, i) {
   return "c" + (h >>> 0).toString(16);
 }
 
-// ══════════════════════════════════════════════════════════════════════════════
-// INDEXER — fetch every URL in urls.json (in parallel), chunk everything into
-// one pile, then embed + upsert in bigger batches. Fewer round trips = faster,
-// which keeps the whole run comfortably under the time limit.
-// Triggered manually at /reindex.
-// ══════════════════════════════════════════════════════════════════════════════
+// INDEXER 
 async function reindex(env) {
   console.log(`[reindex] starting — ${URL_LIST.length} URLs configured`);
 
-  // Fetch all pages at once instead of one-by-one — this is the biggest time saver.
+  
   const results = await Promise.all(URL_LIST.map(fetchOne));
   const pages = results.filter(Boolean);
   console.log(`[reindex] fetched ${pages.length}/${URL_LIST.length} pages, now chunking + embedding...`);
 
-  // Flatten every page's chunks into one list, tagged with their source.
+  
   const allChunks = [];
   for (const page of pages) {
     const chunks = chunkText(page.text);
@@ -140,7 +131,7 @@ async function reindex(env) {
   }
 
   let count = 0;
-  const EMBED_BATCH = 20; // bigger batches = fewer round trips to Workers AI
+  const EMBED_BATCH = 20; 
   for (let i = 0; i < allChunks.length; i += EMBED_BATCH) {
     const batch = allChunks.slice(i, i + EMBED_BATCH);
     const embedRes = await env.AI.run(EMBED_MODEL, { text: batch.map(c => c.text) });
@@ -157,9 +148,7 @@ async function reindex(env) {
   return { urls: pages.length, chunks: count };
 }
 
-// ══════════════════════════════════════════════════════════════════════════════
-// RETRIEVAL (embed question -> query Vectorize -> return chunks)
-// ══════════════════════════════════════════════════════════════════════════════
+// RETRIEVAL 
 async function retrieveContext(env, question) {
   try {
     const qEmbed = await env.AI.run(EMBED_MODEL, { text: question });
@@ -185,9 +174,7 @@ async function retrieveContext(env, question) {
   }
 }
 
-// ══════════════════════════════════════════════════════════════════════════════
 // WORKER ENTRYPOINTS
-// ══════════════════════════════════════════════════════════════════════════════
 export default {
   async fetch(request, env, ctx) {
     if (request.method === "OPTIONS") return new Response("OK", {
@@ -196,9 +183,7 @@ export default {
 
     const url = new URL(request.url);
 
-    // Manual reindex trigger. Runs in the background so the request returns
-    // instantly. Fetching is parallelized and embedding is batched to keep
-    // the whole run well under the time limit.
+   
     if (url.pathname === "/reindex") {
       ctx.waitUntil(reindex(env));
       return new Response(
@@ -234,9 +219,6 @@ export default {
         let answer = json.choices?.[0]?.message?.content;
 
         if (!answer || !answer.trim()) {
-          // Empty content usually means the reasoning model ran out of
-          // tokens before writing a visible answer, or finish_reason will
-          // say "length". Log the whole thing so we can see exactly why.
           console.error("Empty Groq content. finish_reason:", json.choices?.[0]?.finish_reason, "full response:", JSON.stringify(json));
           answer = "I couldn't quite finish that thought — try asking again, maybe a bit more specifically!";
         }
